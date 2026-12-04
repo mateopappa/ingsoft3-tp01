@@ -599,7 +599,7 @@ Asistido por **Cursor (Composer)**. Verificación: `terraform fmt`, `init -backe
 | Sentry back | `SENTRY_DSN` por env; vacío = apagado. `Recoverer` reporta panics al hub |
 | Sentry front | `frontend/static/js/lib/sentry.js` + `frontend/js/lib/sentry.js` — DSN Browser `4512325842436096` |
 | Falla demo | `ENABLE_DEMO_FAULT=true` → `GET /api/falla` → Sentry + 500; apagar después |
-| Go | `go 1.25` + `sentry-go` |
+| Go | `go 1.26` + `sentry-go` (subido en el mantenimiento de dependencias, ver abajo) |
 
 ### Cierre / evidencia
 
@@ -624,3 +624,18 @@ Asistido por **Cursor (Composer)**. Verificación: `terraform fmt`, `init -backe
 - Front sin bundler: Sentry vía CDN ESM.
 - DSN front en código a propósito (sólo envía).
 - IA (Cursor): Dependabot, Sentry, HEAD, esta sección. Verificación: CodeQL/Dependabot ON, `curl -I` 200, `go test` middleware.
+
+### Mantenimiento de dependencias post-TP9 (2026-12-04)
+
+Dependabot dejó 23 alertas abiertas (10 críticas): casi todas en `golang.org/x/crypto` v0.28.0 y en `vitest`/`tinypool`.
+
+| Cambio | Por qué |
+|---|---|
+| `golang.org/x/crypto` 0.28.0 → 0.59.0 (más `x/sys` y `x/text`) | Cierra las alertas del backend; el fix mínimo es 0.52.0. |
+| Go 1.25 → 1.26 (`go.mod` y `golang:1.26-alpine` en el Dockerfile) | `x/crypto` 0.59.0 exige Go ≥ 1.26; el PR de Dependabot fallaba por eso en `go mod download`. |
+| `vitest` y `@vitest/coverage-v8` 3.2.x → 5.1.2, juntos en un solo PR | `@vitest/coverage-v8` declara `vitest` como peer con la misma versión. Dependabot los abría por separado y `npm ci` fallaba con ERESOLVE. |
+| `groups` en `dependabot.yml` para `vitest` y `@vitest/*` | Para que siempre suban juntos y no se repita el conflicto. |
+
+El gate de CI hizo su trabajo: frenó los PRs de Dependabot que rompían el build. Verificación local de este cambio: `go test` con el script de cobertura (80,2 % sobre `*service.go`, umbral 70 %), `go vet`, `npm ci` + `vitest run --coverage` (48 tests, umbrales intactos) y `npm audit` sin vulnerabilidades.
+
+IA (Cursor): preparó el cambio y la verificación local; revisado y aprobado por mí antes de mergear.
