@@ -3,7 +3,7 @@ module flow
 go 1.26.0
 
 require (
-	github.com/getsentry/sentry-go v0.35.1
+	github.com/getsentry/sentry-go v0.50.1
 	github.com/lib/pq v1.10.9
 	golang.org/x/crypto v0.59.0
 )
